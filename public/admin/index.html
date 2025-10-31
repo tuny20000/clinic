@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Clinic System Managements</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background-color: #f4fdf8;
+      color: #333;
+      display: flex;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      background: linear-gradient(180deg, #1a1e23 0%, #13171b 100%);
+      color: #e0e0e0;
+      height: 100vh;
+      position: fixed;
+      left: 0;
+      top: 0;
+      padding: 30px 20px;
+      box-shadow: 4px 0 15px rgba(0,0,0,0.2);
+      border-right: 1px solid rgba(255,255,255,0.05);
+    }
+    .sidebar h2 {
+      text-align: center;
+      margin: 0 0 35px 0;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+    .sidebar a {
+      display: block;
+      color: white;
+      padding: 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      margin: 8px 0;
+      transition: background 0.3s;
+    }
+    .sidebar a {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      margin: 4px 0;
+      border-radius: 8px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.95rem;
+      border-left: 3px solid transparent;
+    }
+    .sidebar a:hover {
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateX(4px);
+      color: #fff;
+      border-left: 3px solid #4caf50;
+    }
+    /* Main content */
+    .main {
+      background-color: #f8fafb;
+      margin-left: 280px;
+      padding: 45px 60px;
+      flex: 1;
+      max-width: 1400px;
+      min-height: 100vh;
+      margin: 0 0 0 320px;
+      width: calc(100% - 320px);
+    }
+    .welcome-section {
+      margin-bottom: 40px;
+      padding-left: 20px;
+    }
+    
+    .welcome-section h1 {
+      color: #2c3e50;
+      font-size: 2.2rem;
+      margin: 0 0 10px 0;
+      font-weight: 600;
+    }
+    
+    .welcome-text {
+      color: #555;
+      font-size: 1.1rem;
+      margin: 0;
+      padding: 0;
+    }
+    
+    .main h2, .main h3 {
+      color: #333333;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 25px;
+      margin: 40px 0;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 30px 20px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid #e0f2e9;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 180px;
+    }
+    .card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 10px 25px rgba(46, 125, 50, 0.15);
+    }
+    .card h3 {
+      margin: 15px 0 10px;
+      color: #2e7d32;
+      font-size: 1.4rem;
+    }
+    .card p {
+      color: #666;
+      margin-bottom: 20px;
+      flex-grow: 1;
+    }
+    .card-icon {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(76, 175, 80, 0.1);
+      border-radius: 50%;
+    }
+    .card-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #4caf50;
+      text-decoration: none;
+      font-weight: 500;
+      margin-top: auto;
+      transition: all 0.3s ease;
+    }
+    .card-link i {
+      margin-left: 5px;
+      transition: transform 0.3s ease;
+    }
+    .card-link:hover {
+      color: #2e7d32;
+    }
+    .card-link:hover i {
+      transform: translateX(3px);
+    }
+    footer {
+      margin-top: 50px;
+      text-align: center;
+      color: #666;
+    }
+  </style>
+  <script>
+    // Load menu.html into the menu container
+    document.addEventListener('DOMContentLoaded', () => {
+      fetch('/admin/menu.html')
+        .then(response => response.text())
+        .then(html => {
+          document.getElementById('menu-container').innerHTML = html;
+        })
+        .catch(error => {
+          console.error('Error loading menu:', error);
+        });
+    });
+  </script>
+</head>
+<body>
+  <!-- Menu will be loaded here by JavaScript -->
+  <div id="menu-container"></div>
+
+  <!-- Main Content -->
+  <div class="main">
+    <div class="welcome-section">
+      <h1>Welcome, Admin</h1>
+      <p class="welcome-text">จัดการข้อมูลทั้งหมดของคลินิกได้จาก Dashboard นี้</p>
+    </div>
+
+    <!-- Dashboard Cards -->
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon" style="color: #4caf50;">
+          <i class="fas fa-users fa-2x"></i>
+        </div>
+        <h3>Users</h3>
+        <p>จัดการผู้ใช้ทั้งหมด</p>
+        <a href="/admin/user.html" class="card-link">View Details <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background: rgba(33, 150, 243, 0.1);">
+          <i class="fas fa-bell fa-2x" style="color: #2196f3;"></i>
+        </div>
+        <h3>Notifications</h3>
+        <p>จัดการระบบเเจ้งเตือน</p>
+        <a href="#" class="card-link">View Details <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="color: #ff9800;">
+          <i class="far fa-calendar-alt fa-2x"></i>
+        </div>
+        <h3>Appointments</h3>
+        <p>ดูและจัดการนัดหมาย</p>
+        <a href="#" class="card-link">View Details <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="color: #9c27b0;">
+          <i class="fas fa-cog fa-2x"></i>
+        </div>
+        <h3>Settings</h3>
+        <p>ตั้งค่าระบบ</p>
+        <a href="#" class="card-link">View Details <i class="fas fa-arrow-right"></i></a>
+      </div>
+    </div>
+
+    <footer>
+      <p>© 2025 Clinic Management System</p>
+    </footer>
+  </div>
+</body>
+</html>

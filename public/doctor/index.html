@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - Clinic System Managements</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #2D444E;       /* สีน้ำเงินกรมท่าที่ปรับให้สบายตา */
+            --primary-light: #3A5A6B;       /* ไล่โทนอ่อนขึ้น */
+            --secondary-color: #4A7B9D;     /* น้ำเงินฟ้าอ่อน */
+            --accent-color: #7FB3D5;        /* ฟ้าอ่อนสบายตา */
+            --light-bg: #F5F9FC;            /* พื้นหลังอ่อนเย็น */
+            --border-color: #D6E4ED;        /* เส้นขอบอ่อน */
+            --text-primary: #2D3B44;         /* ข้อความหลักเข้มขึ้นเล็กน้อย */
+            --text-secondary: #5C7C9B;       /* ข้อความรอง */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .sidebar {
+            background: linear-gradient(180deg, var(--primary-color) 0%, var(--primary-light) 100%);
+            color: rgba(255, 255, 255, 0.9);
+            min-height: 100vh;
+            padding: 25px 0;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.85);
+            padding: 12px 25px;
+            margin: 3px 15px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.15);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .sidebar .nav-link i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .main-content {
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(45, 67, 78, 0.06);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(45, 67, 78, 0.1);
+        }
+
+        h2, h5 {
+            color: var(--primary-color);
+        }
+
+        .btn-primary {
+            background-color: var(--secondary-color);
+            border: none;
+        }
+
+        .btn-outline-primary {
+            color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+
+        .btn-outline-primary:hover {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .badge {
+            padding: 6px 10px;
+            font-weight: 500;
+        }
+
+        table th {
+            color: var(--primary-color);
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: rgba(127, 179, 213, 0.1);
+        }
+        
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+        
+        .badge {
+            padding: 6px 10px;
+            font-weight: 500;
+            border-radius: 4px;
+        }
+        
+        .badge.bg-success {
+            background-color: #28a745 !important;
+        }
+        
+        .badge.bg-warning {
+            background-color: #ffc107 !important;
+            color: #212529 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 px-0 sidebar">
+                <div class="text-center mb-4">
+                    <h3><i class="fas fa-hospital me-3"></i>Doctor Panel</h3>
+                </div>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#"><i class="fas fa-home"></i> หน้าหลัก</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#"><i class="fas fa-calendar-alt"></i> นัดหมาย</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#"><i class="fas fa-users"></i> รายชื่อผู้ป่วย</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#"><i class="fas fa-notes-medical"></i> ประวัติการรักษา</a>
+                    </li>
+                    <li class="nav-item mt-4">
+                        <a class="nav-link text-danger" href="#"><i class="fas fa-sign-out-alt"></i> ออกจากระบบ</a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-9 col-lg-10 main-content">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="mb-0">ยินดีต้อนรับ, นพ.สมชาย เก่งมาก</h2>
+                    <div>
+                        <span class="me-2">สถานะ: </span>
+                        <span class="badge bg-success">ออนไลน์</span>
+                    </div>
+                </div>
+
+                <!-- Today's Appointments -->
+                <div class="card">
+                    <h5>นัดหมายวันนี้</h5>
+                    <ul class="list-group list-group-flush mt-3">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            นายสมหญิง ใจดี (09:30 - 10:00 น.)
+                            <span class="badge bg-warning text-dark">รอพบแพทย์</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            นายสมชาย ใจดี (10:30 - 11:00 น.)
+                            <span class="badge bg-success">เสร็จสิ้น</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Recent Patients -->
+                <div class="card mt-4">
+                    <h5>ผู้ป่วยล่าสุด</h5>
+                    <div class="table-responsive mt-3">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ชื่อผู้ป่วย</th>
+                                    <th>นัดล่าสุด</th>
+                                    <th>สถานะ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>สมหญิง ใจดี</td>
+                                    <td>15 ส.ค. 2566</td>
+                                    <td><span class="badge bg-success">เสร็จสิ้น</span></td>
+                                </tr>
+                                <tr>
+                                    <td>สมชาย ใจดี</td>
+                                    <td>1 ส.ค. 2566</td>
+                                    <td><span class="badge bg-warning text-dark">รอพบแพทย์</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+id Primary	int(11)			No	None		AUTO_INCREMENT
+username	varchar(255)	utf8mb4_general_ci		No	None				
+name	varchar(255)	utf8mb4_general_ci		Yes	NULL				
+contact	varchar(50)	utf8mb4_general_ci		Yes	NULL				
+profile_image	varchar(255)	utf8mb4_general_ci		Yes	NULL				
+resetpasswordtoken	varchar(255)	utf8mb4_general_ci		Yes	NULL				
+resetpasswordexpires	datetime			Yes	NULL				
+fullname	varchar(255)	utf8mb4_general_ci		Yes	NULL				
+address	longtext	utf8mb4_general_ci		Yes	NULL				
+gender	varchar(255)	utf8mb4_general_ci		Yes	NULL				
+email	varchar(255)	utf8mb4_general_ci		Yes	NULL				
+password	varchar(255)	utf8mb4_general_ci		Yes	NULL				
+regdate	 timestamp			Yes	current_timestamp()				
+role	enum('user', 'doctor', 'admin')	utf8mb4_general_ci		No	user				
+specialization	varchar(100)	utf8mb4_general_ci		Yes	NULL				
+license_number	varchar(50)	utf8mb4_general_ci		Yes	NULL				
+is_approved	tinyint(1)			No	0				
+creationdate	timestamp			Yes	current_timestamp()				
+updationdate	timestamp			Yes	current_timestamp()		ON UPDATE CURRENT_TIMESTAMP()			

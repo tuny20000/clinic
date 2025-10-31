@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hospital Management System - Login</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .login-container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      width: 360px;
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #2c3e50;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+    }
+    button {
+      background: #27ae60;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    button:hover {
+      background: #219150;
+    }
+    .error-message {
+      color: red;
+      text-align: center;
+      margin-top: 10px;
+    }
+    .link {
+      text-align: center;
+      margin-top: 10px;
+    }
+    .link a {
+      color: #007bff;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <h2>Login</h2>
+    <form id="loginForm">
+      <input type="text" id="username" placeholder="Username" required>
+      <input type="password" id="password" placeholder="Password" required>
+
+      <button type="submit" class="btn">Login</button>
+      <div class="register-link">
+        Don't have an account? <a href="/register.html">Register here</a>
+      </div>
+    </form>
+
+    <div class="error-message" id="errorMessage"></div>
+
+    <div class="link">
+      <a href="register.html">Register as Patient</a>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const errorMessage = document.getElementById("errorMessage");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      errorMessage.innerText = "";
+
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+        console.log('Login response:', data);
+        console.log('Response status:', res.status);
+
+        if (res.ok) {
+          localStorage.setItem("auth_token", data.token);
+          localStorage.setItem("role", data.role);
+
+          if (data.role === 'admin') {
+            window.location.href = '/admin/index.html';
+          } else if (data.role === 'doctor') {
+            window.location.href = '/doctor/index.html';
+          } else {
+            window.location.href = '/patient/index.html';
+          }
+        } else {
+          errorMessage.innerText = data.message || "Login failed";
+        }
+      } catch (err) {
+        console.error(err);
+        errorMessage.innerText = "Error connecting to server";
+      }
+    });
+  </script>
+</body>
+</html>

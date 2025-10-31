@@ -1,0 +1,546 @@
+const totalAppointmentsSpan = safeQuerySelector('#totalAppointments'); 
+const appointmentsSection = safeQuerySelector('#appointments'); 
+const navAppointments = safeQuerySelector('#navAppointments'); 
+const appointmentsTableBody = safeQuerySelector('#appointmentsTableBody');
+const appointmentSymptoms = safeQuerySelector('#appointmentSymptoms'); 
+appointmentsSection.classList.remove('active'); 
+const totalAppointmentsResult = await makeAuthenticatedRequest(${nodeJsApiUrlBase}/total-appointments); if (totalAppointmentsResult.success) { totalAppointmentsSpan.textContent = totalAppointmentsResult.data.totalAppointments; } else { totalAppointmentsSpan.textContent = 'Error'; displayMessage(dashboardStatusMessage, totalAppointmentsResult.message, 'error'); } // Fetch today's appointments count for KPI await fetchAppointmentsToday(); // --- เพิ่มฟังก์ชันนับนัดหมายวันนี้ --- async function fetchAppointmentsToday() { const appointmentsTodaySpan = document.getElementById('appointmentsToday'); if (!appointmentsTodaySpan) return; const today = new Date().toISOString().split('T')[0]; const result = await makeAuthenticatedRequest(${nodeJsApiUrlBase}/appointments); if (result.success && Array.isArray(result.data)) { const todayCount = result.data.filter(app => app.appointmentDate === today).length; appointmentsTodaySpan.textContent = todayCount; } else { appointmentsTodaySpan.textContent = 'Error'; } } // ดึงข้อมูลนัดหมายวันนี้ const appointmentsResult = await makeAuthenticatedRequest(${nodeJsApiUrlBase}/appointments); let stats = { patientMale: 0, patientFemale: 0, doctorMale: 0, doctorFemale: 0, appointmentsToday: 0, patientTodayMale: 0, patientTodayFemale: 0 }; if (patientsResult.success && Array.isArray(patientsResult.data)) { stats.patientMale = patientsResult.data.filter(p => p.gender === 'male').length; stats.patientFemale = patientsResult.data.filter(p => p.gender === 'female').length; // ผู้ป่วยที่ลงทะเบียนวันนี้ const today = new Date().toISOString().split('T')[0]; const todayPatients = patientsResult.data.filter(p => { if (!p.regdate) return false; const reg = new Date(p.regdate).toISOString().split('T')[0]; return reg === today; }); stats.patientTodayMale = todayPatients.filter(p => p.gender === 'male').length; stats.patientTodayFemale = todayPatients.filter(p => p.gender === 'female').length; } if (doctorsResult.success && Array.isArray(doctorsResult.data)) { stats.doctorMale = doctorsResult.data.filter(d => d.gender === 'male').length; stats.doctorFemale = doctorsResult.data.filter(d => d.gender === 'female').length; } if (appointmentsResult.success && Array.isArray(appointmentsResult.data)) { const today = new Date().toISOString().split('T')[0]; stats.appointmentsToday = appointmentsResult.data.filter(app => app.appointmentDate === today).length; } genderStatsCache = stats; } function showGenderTooltip(element, type) { if (!genderStatsCache) return; let text = ''; if (type === 'patient') { text = ชาย: ${genderStatsCache.patientMale} คน<br>หญิง: ${genderStatsCache.patientFemale} คน; } else if (type === 'doctor') { text = ชาย: ${genderStatsCache.doctorMale} คน<br>หญิง: ${genderStatsCache.doctorFemale} คน; } else if (type === 'appointment') { text = นัดหมายวันนี้: ${genderStatsCache.appointmentsToday} รายการ; if (genderStatsCache.patientTodayMale + genderStatsCache.patientTodayFemale > 0) { text += <br>ผู้ป่วยใหม่วันนี้: ชาย ${genderStatsCache.patientTodayMale} คน, หญิง ${genderStatsCache.patientTodayFemale} คน; } } let tooltip = document.createElement('div'); tooltip.id = 'genderTooltip'; tooltip.style.position = 'absolute'; tooltip.style.background = '#fff'; tooltip.style.border = '1px solid #ccc'; tooltip.style.padding = '10px'; tooltip.style.borderRadius = '6px'; tooltip.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)'; tooltip.style.zIndex = 9999; tooltip.innerHTML = text; document.body.appendChild(tooltip); // ตำแหน่ง tooltip const rect = element.getBoundingClientRect(); tooltip.style.left = (rect.left + window.scrollX + rect.width/2 - tooltip.offsetWidth/2) + 'px'; tooltip.style.top = (rect.top + window.scrollY - tooltip.offsetHeight - 10) + 'px'; // ซ่อน tooltip เมื่อ mouse ออก function hideTooltip() { if (tooltip) tooltip.remove(); element.removeEventListener('mouseleave', hideTooltip); } element.addEventListener('mouseleave', hideTooltip); } // --- Attach tooltip event to KPI cards --- setTimeout(() => { // ผู้ป่วยทั้งหมด const patientCard = totalPatientsSpan?.parentElement; if (patientCard) { patientCard.addEventListener('mouseenter', function() { showGenderTooltip(this, 'patient'); }); } // แพทย์ในระบบ const doctorCard = totalDoctorsSpan?.parentElement; if (doctorCard) { doctorCard.addEventListener('mouseenter', function() { showGenderTooltip(this, 'doctor'); }); } // นัดหมายวันนี้ const appointmentCard = document.getElementById('appointmentsToday')?.parentElement; if (appointmentCard) { appointmentCard.addEventListener('mouseenter', function() { showGenderTooltip(this, 'appointment'); }); } }, 1000); navAppointments.addEventListener('click', () => { hideAllSections(); appointmentsSection.classList.add('active'); setActiveNavLink('navAppointments'); fetchAndDisplayAppointments(); }); // --- Appointments Management --- // Fetch and display appointments async function fetchAndDisplayAppointments() { if (!appointmentsTableBody) return; // Destroy DataTable ก่อนเปลี่ยนข้อมูล if ($.fn.DataTable.isDataTable('#appointmentsTable')) { $('#appointmentsTable').DataTable().destroy(); } appointmentsTableBody.innerHTML = '<tr><td colspan="8">Loading appointments...</td></tr>'; const result = await makeAuthenticatedRequest(${nodeJsApiUrlBase}/appointments); console.log('fetchAndDisplayAppointments result:', result); if (result.success && Array.isArray(result.data)) { populateAppointmentsTable(result.data); $('#appointmentsTable').DataTable({ responsive: true, paging: true, searching: true, ordering: true, autoWidth: false, lengthChange: true, dom: '<"top"f>rt<"bottom"lip><"clear">', language: { search: "ค้นหา:", lengthMenu: "แสดง _MENU_ รายการ", info: "แสดง _START_ ถึง _END_ จาก _TOTAL_ รายการ", infoEmpty: "ไม่มีข้อมูล", zeroRecords: "ไม่พบข้อมูลที่ค้นหา", paginate: { previous: "ก่อนหน้า", next: "ถัดไป" } } }); displayMessage(appointmentStatusMessage, 'Appointments loaded successfully.', 'success'); } else { console.error('Appointments API error:', result); appointmentsTableBody.innerHTML = <tr><td colspan="8">${result.message || 'Failed to load appointments.'}</td></tr>; $('#appointmentsTable').DataTable(); displayMessage(appointmentStatusMessage, result.message || 'Failed to load appointments.', 'error'); } } // Populate appointments table function populateAppointmentsTable(appointments) { console.log('Appointments data from API:', appointments); appointmentsTableBody.innerHTML = ''; if (!appointments || appointments.length === 0) { appointmentsTableBody.innerHTML = '<tr><td colspan="8">No appointments found (API returned empty array).</td></tr>'; return; } // Store appointments data globally for the view function window.appointmentsData = appointments; appointments.forEach(app => { // รองรับ property ทั้งแบบ patientName/doctorName และ User/Doctor const patient = app.patientName || (app.User && app.User.fullname) || app.fullname || app.patientId || '-'; const doctor = app.doctorName || (app.Doctor && app.Doctor.doctorname) || app.doctorname || app.doctorId || '-'; const specialization = app.specialization || (app.Doctor && app.Doctor.specialization) || '-'; const symptoms = app.symptoms || '-'; const date = app.appointmentDate || app.appointmentdate || '-'; const time = app.appointmentTime || app.appointmenttime || '-'; const row = appointmentsTableBody.insertRow(); row.innerHTML = <td>${app.id}</td> <td>${patient}</td> <td>${doctor}</td> <td>${specialization}</td> <td>${symptoms}</td> <td>${date}</td> <td>${time}</td> <td class="action-buttons" style="display: flex; gap: 5px; flex-wrap: wrap;"> <button onclick="editAppointment(${app.id})" title="Edit"> <i class="fas fa-edit"></i> แก้ไข </button> <button class="delete-btn" onclick="deleteAppointment(${app.id})" title="Delete"> <i class="fas fa-trash"></i> ลบ </button> <button class="view-btn" onclick="viewAppointmentSlip(${app.id})" title="View Slip"> <i class="fas fa-eye"></i> ดูใบนัด </button> <button class="print-btn" onclick="viewAppointmentSlip(${app.id}, 'print')" title="Print Slip"> <i class="fas fa-print"></i> พิมพ์ </button> <button class="pdf-btn" onclick="viewAppointmentSlip(${app.id}, 'pdf')" title="Download PDF"> <i class="fas fa-file-pdf"></i> PDF </button> </td> ; }); } // ดึงรายชื่อคนไข้มาใส่ dropdown async function populatePatientDropdown(selectedId = null) { appointmentPatientId.innerHTML = '<option value="">-- Select Patient --</option>'; const result = await makeAuthenticatedRequest(${nodeJsApiUrlBase}/patients); if (result.success && Array.isArray(result.data)) { result.data.forEach(patient => { const option = document.createElement('option'); option.value = patient.id; option.textContent = patient.fullname + (patient.contact ? (${patient.contact}) : ''); if (selectedId && String(patient.id) === String(selectedId)) option.selected = true; appointmentPatientId.appendChild(option); }); } } // ดึงรายชื่อหมอมาใส่ dropdown async function populateDoctorDropdown(selectedId = null) { appointmentDoctorId.innerHTML = '<option value="">-- Select Doctor --</option>'; const result = await makeAuthenticatedRequest(${nodeJsApiUrlBase}/doctors); if (result.success && Array.isArray(result.data)) { result.data.forEach(doctor => { const option = document.createElement('option'); option.value = doctor.id; option.textContent = doctor.doctorname + (doctor.specialization ? (${doctor.specialization}) : ''); if (selectedId && String(doctor.id) === String(selectedId)) option.selected = true; appointmentDoctorId.appendChild(option); }); } } // Show add appointment form if (addAppointmentBtn) { addAppointmentBtn.addEventListener('click', async () => { appointmentFormContainer.style.display = 'block'; appointmentFormTitle.textContent = 'Add New Appointment'; appointmentFormMessage.style.display = 'none'; appointmentForm.reset(); appointmentId.value = ''; await populatePatientDropdown(); await populateDoctorDropdown(); }); } // Hide appointment form if (cancelAppointmentBtn) { cancelAppointmentBtn.addEventListener('click', () => { appointmentFormContainer.style.display = 'none'; appointmentForm.reset(); appointmentId.value = ''; displayMessage(appointmentStatusMessage, '', ''); }); } // Handle Add/Edit Appointment submission if (appointmentForm) { appointmentForm.addEventListener('submit', async (event) => { event.preventDefault(); const id = appointmentId.value; const appointmentData = { patientId: appointmentPatientId.value, doctorId: appointmentDoctorId.value, appointmentDate: appointmentDate.value, appointmentTime: appointmentTime.value, symptoms: appointmentSymptoms.value.trim() }; let result; if (id) { result = await makeAuthenticatedRequest(${nodeJsApiUrlBase}/appointments/${id}, 'PUT', appointmentData); } else { result = await makeAuthenticatedRequest(${nodeJsApiUrlBase}/appointments, 'POST', appointmentData); } if (result.success) { displayMessage(appointmentStatusMessage, result.data.message || 'Operation successful!', 'success'); appointmentFormContainer.style.display = 'none'; fetchAndDisplayAppointments(); fetchAndDisplayDashboardData(); } else { displayMessage(appointmentStatusMessage, result.message || 'Operation failed.', 'error'); } }); } // Edit appointment (global function) window.editAppointment = async (id) => { const result = await makeAuthenticatedRequest(${nodeJsApiUrlBase}/appointments/${id}); if (result.success) { const app = result.data; appointmentFormContainer.style.display = 'block'; appointmentFormTitle.textContent = 'Edit Appointment'; appointmentFormMessage.style.display = 'none'; appointmentId.value = app.id; await populatePatientDropdown(app.patientId); await populateDoctorDropdown(app.doctorId); appointmentPatientId.value = app.patientId; appointmentDoctorId.value = app.doctorId; appointmentDate.value = app.appointmentDate ? app.appointmentDate.split('T')[0] : ''; appointmentTime.value = app.appointmentTime || ''; appointmentSymptoms.value = app.symptoms || ''; displayMessage(appointmentStatusMessage, '', ''); } else { displayMessage(appointmentStatusMessage, result.message || 'Failed to load appointment data.', 'error'); } }; // Delete appointment (global function) window.deleteAppointment = async (id) => { showCustomConfirm('Are you sure you want to delete this appointment?', async () => { const result = await makeAuthenticatedRequest(${nodeJsApiUrlBase}/appointments/${id}
+, 'DELETE'); if (result.success) { displayMessage(appointmentStatusMessage, result.data.message || 'Appointment deleted successfully!', 'success'); fetchAndDisplayAppointments(); fetchAndDisplayDashboardData(); } else { displayMessage(appointmentStatusMessage, result.message || 'Failed to delete appointment.', 'error'); } }); };
+<div class="stats-col">
+                  <div class="gender-card"><div class="gender-title">ผู้ป่วย</div><div class="gender-value">ชาย: <span class="count-up" id="countPatientMale">0</span> คน</div><div class="gender-value">หญิง: <span class="count-up" id="countPatientFemale">0</span> คน</div></div>
+                </div>
+                <div class="stats-col">
+                  <div class="gender-card"><div class="gender-title">แพทย์</div><div class="gender-value">ชาย: <span class="count-up" id="countDoctorMale">0</span> คน</div><div class="gender-value">หญิง: <span class="count-up" id="countDoctorFemale">0</span> คน</div></div>
+                </div>
+                <div class="stats-col">
+                  <div class="gender-card"><div class="gender-title">นัดหมายวันนี้</div><div class="gender-value">ทั้งหมด: <span class="count-up" id="countAppointmentsToday">0</span> รายการ</div><div class="gender-value">ผู้ป่วยใหม่ชาย: <span class="count-up" id="countPatientTodayMale">0</span> คน</div><div class="gender-value">ผู้ป่วยใหม่หญิง: <span class="count-up" id="countPatientTodayFemale">0</span> คน</div></div>
+                </div>
+            `;
+
+animateCountUp(document.getElementById('countAppointmentsToday'), genderStatsCache.appointmentsToday);
+
+// --- Appointment Slip Functions ---
+    function showAppointmentSlip(appointment) {
+        // Format date and time
+        const appointmentDate = new Date(appointment.appointmentDate || appointment.appointmentdate);
+        const formattedDate = appointmentDate.toLocaleDateString('th-TH', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            weekday: 'long'
+        });
+        
+        const appointmentTime = appointment.appointmentTime || appointment.appointmenttime || '';
+        
+        // Create the appointment slip HTML
+        const slipHtml = `
+            <div style="font-family: 'TH Sarabun New', 'Sarabun', Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 5px; position: relative;">
+                <!-- Hospital Logo and Header -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid #0056b3; padding-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 10px 0;">
+                        <img src="assets/images/logo-trh.png" alt="โรงพยาบาลธนินท์รัฐ" style="max-height: 100px; max-width: 200px; object-fit: contain;">
+                    </div>
+                    <div style="text-align: right; flex: 3;">
+                        <h2 style="margin: 0; color: #0056b3; font-weight: bold;">โรงพยาบาลธนินท์รัฐ</h2>
+                        <p style="margin: 5px 0 0 0; color: #333;">Hospital System Management</p>
+                        <p style="margin: 5px 0 0 0; color: #666; font-size: 14px;">ที่อยู่: 1234 ถนนสุขภาพ แขวงสุขใจ เขตสุขภาพดี กรุงเทพฯ 10240</p>
+                        <p style="margin: 5px 0 0 0; color: #666; font-size: 14px;">โทร: 02-310-3000</p>
+                    </div>
+                </div>
+                
+                <!-- Appointment Title -->
+                <div style="text-align: center; margin-bottom: 25px;">
+                    <h1 style="color: #d32f2f; margin-bottom: 5px; font-size: 28px;">ใบนัดพบแพทย์</h1>
+                    <p style="color: #555; margin: 0; font-size: 16px;">(APPOINTMENT SLIP)</p>
+                </div>
+                
+                <!-- Patient Information -->
+                <div style="margin-bottom: 25px; background: #f8f9fa; padding: 15px; border-radius: 5px; border-right: 4px solid #0056b3;">
+                    <h3 style="margin-top: 0; color: #0056b3; border-bottom: 1px solid #ddd; padding-bottom: 5px; font-size: 18px;">ข้อมูลผู้ป่วย</h3>
+                    <div style="display: flex; flex-wrap: wrap; gap: 15px;">
+                        <div style="flex: 1; min-width: 200px;">
+                            <p style="margin: 5px 0;"><strong>ชื่อ-นามสกุล:</strong> ${appointment.patientName || (appointment.User && appointment.User.fullname) || '-'}</p>
+                            <p style="margin: 5px 0;"><strong>วันที่นัด:</strong> ${formattedDate}</p>
+                        </div>
+                        <div style="flex: 1; min-width: 200px;">
+                            <p style="margin: 5px 0;"><strong>เวลา:</strong> ${appointmentTime}</p>
+                            <p style="margin: 5px 0;"><strong>แพทย์:</strong> ${appointment.doctorName || (appointment.Doctor && appointment.Doctor.doctorname) || appointment.doctorId || '-'}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Appointment Details -->
+                <div style="margin-bottom: 25px;">
+                    <h3 style="margin-top: 0; color: #0056b3; border-bottom: 1px solid #ddd; padding-bottom: 5px; font-size: 18px;">รายละเอียดการนัดหมาย</h3>
+                    <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 15px;">
+                        <div style="flex: 1; min-width: 200px;">
+                            <p style="margin: 5px 0;"><strong>แผนก/คลินิก:</strong> ${appointment.specialization || (appointment.Doctor && appointment.Doctor.specialization) || '-'}</p>
+                            <p style="margin: 5px 0;"><strong>อาการเบื้องต้น:</strong> ${appointment.symptoms || '-'}</p>
+                        </div>
+                        <div style="flex: 1; min-width: 200px;">
+                            <p style="margin: 5px 0;"><strong>สถานะ:</strong> <span style="color: #28a745; font-weight: bold;">นัดหมายแล้ว</span></p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Instructions -->
+                <div style="margin-bottom: 25px; background: #fff8e1; padding: 15px; border-radius: 5px; border-right: 4px solid #ffc107;">
+                    <h3 style="margin-top: 0; color: #e65100; border-bottom: 1px solid #ffe082; padding-bottom: 5px; font-size: 16px;">คำแนะนำในการมาตรวจตามนัด</h3>
+                    <ol style="margin: 10px 0 0 20px; padding: 0;">
+                        <li>กรุณามาก่อนเวลานัดอย่างน้อย 15 นาที เพื่อลงทะเบียน</li>
+                        <li>กรุณานำบัตรประชาชนและบัตรประกันสุขภาพทุกครั้งที่มารับบริการ</li>
+                        <li>หากไม่สามารถมาตามนัดได้ กรุณาโทรแจ้งล่วงหน้าอย่างน้อย 1 วันทำการ</li>
+                    </ol>
+                </div>
+                
+                <!-- Footer -->
+                <div style="text-align: center; margin-top: 30px; color: #666; font-size: 14px; border-top: 1px solid #eee; padding-top: 15px;">
+                    <p style="margin: 5px 0;">ขอขอบคุณที่ใช้บริการโรงพยาบาลธนินท์รัฐ</p>
+                    <p style="margin: 5px 0;">สอบถามข้อมูลเพิ่มเติม โทร. 02-310-3000 ต่อ 1234</p>
+                </div>
+                
+                <!-- QR Code (if available) -->
+                <div style="text-align: right; margin-top: 15px;">
+                    <div style="display: inline-block; padding: 10px; background: #f5f5f5; border-radius: 5px; text-align: center;">
+                        <div style="width: 80px; height: 80px; background: #eee; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center;">
+                            <span style="color: #999; font-size: 10px;">QR Code</span>
+                        </div>
+                        <p style="margin: 0; font-size: 10px; color: #666;">รหัสอ้างอิง: ${appointment.id || 'N/A'}</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Set the content and show the modal
+        document.getElementById('appointmentSlipContent').innerHTML = slipHtml;
+        document.getElementById('appointmentSlipPdfContent').innerHTML = slipHtml;
+        document.getElementById('appointmentSlipModal').style.display = 'flex';
+        
+        // Set up event listeners for the modal buttons
+        setupAppointmentSlipButtons(appointment);
+    }
+    
+    function setupAppointmentSlipButtons(appointment) {
+        // Close button
+        const closeBtn = document.getElementById('closeAppointmentSlipBtn') || 
+                         document.getElementById('closeAppointmentSlipModal');
+        
+        if (closeBtn) {
+            closeBtn.onclick = function() {
+                document.getElementById('appointmentSlipModal').style.display = 'none';
+            };
+        }
+        
+        // Print button
+        const printSlipBtn = document.getElementById('printAppointmentSlipBtn');
+        if (printSlipBtn) {
+            printSlipBtn.onclick = function() {
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>Print Appointment Slip</title>
+                        <style>
+                            @page { size: A4; margin: 10mm; }
+                            body { font-family: 'TH Sarabun New', 'Sarabun', Arial, sans-serif; }
+                            @media print { 
+                                @page { margin: 0; }
+                                body { margin: 1.6cm; }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        ${document.getElementById('appointmentSlipPdfContent').innerHTML}
+                        <script>
+                            window.onload = function() {
+                                window.print();
+                                setTimeout(function() { window.close(); }, 100);
+                            };
+                        <\/script>
+                    </body>
+                    </html>
+                `);
+                printWindow.document.close();
+            };
+        }
+        
+function viewAppointmentSlip(appointmentId, action) {
+        // Find the appointment in the appointments table
+        const appointment = window.appointmentsData.find(a => a.id == appointmentId);
+        if (!appointment) {
+            alert('ไม่พบข้อมูลการนัดหมายที่ระบุ');
+            return;
+        }
+        
+        // Show the slip first
+        showAppointmentSlip(appointment);
+        
+        // If an action is specified, perform it after a small delay to allow the modal to render
+        if (action) {
+            setTimeout(() => {
+                let buttonId;
+                if (action === 'print') {
+                    buttonId = 'printAppointmentSlipBtn';
+                } else if (action === 'pdf') {
+                    buttonId = 'downloadAppointmentPdfBtn';
+                }
+                
+                if (buttonId) {
+                    const button = document.getElementById(buttonId);
+                    if (button) {
+                        button.click();
+                        // Close the modal after initiating the action
+                        setTimeout(() => {
+                            document.getElementById('appointmentSlipModal').style.display = 'none';
+                        }, 500);
+                    }
+                }
+            }, 300);
+        }
+    }
+    
+    // Make the function available globally
+    window.viewAppointmentSlip = viewAppointmentSlip;
+    
+    // --- Bill Details (View) ---
+    window.showBillDetails = async function(billId) {
+        const modal = document.getElementById('billDetailsModal');
+        const content = document.getElementById('billDetailsContent');
+        modal.style.display = 'flex';
+        content.innerHTML = '<div style="text-align:center; color:#aaa;">Loading...</div>';
+        try {
+            // ดึง hospital info ล่าสุด
+            const hospitalInfoResult = await fetch('http://localhost:3000/api/admin/hospital-info', {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('jwtToken')}` }
+            });
+            let hospitalInfo = { name: 'โรงพยาบาลตัวอย่าง', address: '123 สมบูรณ์สุข แขวงสุขสวัสดิ์ เขตสุขภาพดี กรุงเทพฯ' };
+            if (hospitalInfoResult.ok) {
+                const data = await hospitalInfoResult.json();
+                hospitalInfo = { ...hospitalInfo, ...data };
+            }
+            // ดึงข้อมูลบิล
+            const result = await fetch(`http://localhost:3000/api/admin/bills/${billId}`, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('jwtToken')}` }
+            });
+            if (result.ok) {
+                const bill = await result.json();
+                // Map BillItems -> serviceRows
+                let serviceRows = '';
+                if (Array.isArray(bill.BillItems)) {
+                    bill.BillItems.forEach(item => {
+                        serviceRows += `<tr>
+                            <td style="padding:8px; border:1px solid #ddd; text-align:left;">${item.ServiceItem?.name || '-'}</td>
+                            <td style="padding:8px; border:1px solid #ddd; text-align:center;">${item.ServiceItem?.type || '-'}</td>
+                            <td style="padding:8px; border:1px solid #ddd; text-align:right;">${parseFloat(item.price).toFixed(2)}</td>
+                            <td style="padding:8px; border:1px solid #ddd; text-align:center;">${item.qty}</td>
+                            <td style="padding:8px; border:1px solid #ddd; text-align:right;">${parseFloat(item.amount).toFixed(2)}</td>
+                        </tr>`;
+                    });
+                }
+                // Doctor Info
+                let doctorName = '-';
+                let specialization = '';
+                if (bill.BillDoctor && bill.BillDoctor.doctorname) {
+                    doctorName = bill.BillDoctor.doctorname;
+                    specialization = bill.BillDoctor.specialization || '';
+                } else if (bill.doctorName) {
+                    doctorName = bill.doctorName;
+                    specialization = bill.specialization || '';
+                }
+                content.innerHTML = `
+                    <div class="pdf-bill" style="font-family: 'Arial', sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: white; color: #333;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid #337ab7; padding-bottom: 15px;">
+                            <div style="flex: 1;">
+                                <img src="/assets/images/logo-trh.png" alt="Hospital Logo" style="height: 60px; max-width: 200px; object-fit: contain;">
+                            </div>
+                            <div style="flex: 2; text-align: center;">
+                                <h1 style="margin: 0; color: #337ab7; font-size: 24px; font-weight: bold;">ใบเสร็จรับเงินค่ารักษาพยาบาล</h1>
+                                <h2 style="margin: 5px 0; color: #333; font-size: 20px;">${hospitalInfo.name}</h2>
+                                <p style="margin: 5px 0; color: #666; font-size: 14px;">${hospitalInfo.address}</p>
+                            </div>
+                            <div style="flex: 1; text-align: right;">
+                                <div style="background: #337ab7; color: white; padding: 10px; border-radius: 5px; display: inline-block;">
+                                    <div style="font-size: 12px;">Bill ID</div>
+                                    <div style="font-size: 18px; font-weight: bold;">${bill.id}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 30px;">
+                            <div style="flex: 1;">
+                                <h3 style="color: #337ab7; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">ข้อมูลผู้ป่วย</h3>
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <tr><td style="padding: 5px 0; font-weight: bold; width: 120px;">ชื่อ-นามสกุล:</td><td style="padding: 5px 0;">${bill.User?.fullname || '-'}</td></tr>
+                                    <tr><td style="padding: 5px 0; font-weight: bold;">เบอร์โทร:</td><td style="padding: 5px 0;">${bill.User?.contact || '-'}</td></tr>
+                                    <tr><td style="padding: 5px 0; font-weight: bold;">อีเมล:</td><td style="padding: 5px 0;">${bill.User?.email || '-'}</td></tr>
+                                    <tr><td style="padding: 5px 0; font-weight: bold;">ที่อยู่:</td><td style="padding: 5px 0;">${bill.User?.address || '-'}</td></tr>
+                                </table>
+                            </div>
+                            <div style="flex: 1; margin-left: 30px;">
+                                <h3 style="color: #337ab7; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">ข้อมูลการรักษา</h3>
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <tr><td style="padding: 5px 0; font-weight: bold; width: 120px;">วันที่:</td><td style="padding: 5px 0;">${bill.date ? new Date(bill.date).toLocaleDateString('th-TH') : '-'}</td></tr>
+                                    <tr><td style="padding: 5px 0; font-weight: bold;">เวลา:</td><td style="padding: 5px 0;">${bill.date ? new Date(bill.date).toLocaleTimeString('th-TH') : '-'}</td></tr>
+                                    <tr><td style="padding: 5px 0; font-weight: bold;">แพทย์:</td><td style="padding: 5px 0;">${doctorName}${specialization ? ' (' + specialization + ')' : ''}</td></tr>
+                                    <tr><td style="padding: 5px 0; font-weight: bold;">สถานะ:</td><td style="padding: 5px 0;"><span style="color: ${bill.status === 'paid' ? 'green' : 'orange'}; font-weight: bold;">${bill.status === 'paid' ? 'ชำระแล้ว' : 'รอชำระ'}</span></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                        <div style="margin-bottom: 30px;">
+                            <h3 style="color: #337ab7; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">รายการบริการ</h3>
+                            <table style="width: 100%; border-collapse: collapse; border: 1px solid #ddd;">
+                                <thead>
+                                    <tr style="background: #337ab7; color: white;">
+                                        <th style="padding: 12px; border: 1px solid #ddd; text-align: left;">รายการ</th>
+                                        <th style="padding: 12px; border: 1px solid #ddd; text-align: center;">ประเภท</th>
+                                        <th style="padding: 12px; border: 1px solid #ddd; text-align: right;">ราคาต่อหน่วย</th>
+                                        <th style="padding: 12px; border: 1px solid #ddd; text-align: center;">จำนวน</th>
+                                        <th style="padding: 12px; border: 1px solid #ddd; text-align: right;">จำนวนเงิน</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${serviceRows || '<tr><td colspan="5" style="padding: 20px; text-align: center; color: #999; font-style: italic;">ไม่มีรายการบริการ</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px;">
+                            <div style="flex: 1;">
+                                <h3 style="color: #337ab7; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;">หมายเหตุ</h3>
+                                <p style="color: #666; font-size: 14px; line-height: 1.5;">
+                                    • กรุณาชำระเงินภายใน 30 วัน<br>
+                                    • ใบเสร็จนี้เป็นเอกสารสำคัญ กรุณาเก็บรักษาไว้<br>
+                                    • หากมีข้อสงสัย กรุณาติดต่อแผนกบัญชี<br>
+                                    • ขอบคุณที่ใช้บริการโรงพยาบาลของเรา
+                                </p>
+                            </div>
+                            <div style="flex: 1; text-align: right; margin-left: 30px;">
+                                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; border: 1px solid #ddd;">
+                                    <table style="width: 100%; border-collapse: collapse;">
+                                        <tr><td style="padding: 8px 0; font-size: 16px;">ยอดรวม:</td><td style="padding: 8px 0; text-align: right; font-size: 16px;">${parseFloat(bill.totalAmount || 0).toFixed(2)} บาท</td></tr>
+                                        <tr><td style="padding: 8px 0; font-size: 16px;">ภาษีมูลค่าเพิ่ม (7%):</td><td style="padding: 8px 0; text-align: right; font-size: 16px;">${(parseFloat(bill.totalAmount || 0) * 0.07).toFixed(2)} บาท</td></tr>
+                                        <tr style="border-top: 2px solid #337ab7;"><td style="padding: 12px 0; font-size: 18px; font-weight: bold;">ยอดรวมทั้งสิ้น:</td><td style="padding: 12px 0; text-align: right; font-size: 18px; font-weight: bold; color: #337ab7;">${(parseFloat(bill.totalAmount || 0) * 1.07).toFixed(2)} บาท</td></tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-top: 50px;">
+                            <div style="text-align: center; flex: 1;">
+                                <div style="border-top: 1px solid #333; width: 200px; margin: 0 auto 10px auto;"></div>
+                                <p style="margin: 0; font-size: 14px;">ผู้รับเงิน</p>
+                                <p style="margin: 5px 0; font-size: 12px; color: #666;">(ลงนาม)</p>
+                            </div>
+                            <div style="text-align: center; flex: 1;">
+                                <div style="border-top: 1px solid #333; width: 200px; margin: 0 auto 10px auto;"></div>
+                                <p style="margin: 0; font-size: 14px;">ผู้จ่ายเงิน</p>
+                                <p style="margin: 5px 0; font-size: 12px; color: #666;">(ลงนาม)</p>
+                            </div>
+                            <div style="text-align: center; flex: 1;">
+                                <div style="border-top: 1px solid #333; width: 200px; margin: 0 auto 10px auto;"></div>
+                                <p style="margin: 0; font-size: 14px;">ผู้มีอำนาจลงนาม</p>
+                                <p style="margin: 5px 0; font-size: 12px; color: #666;">(ลงนาม)</p>
+                            </div>
+                        </div>
+                        <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee; color: #666; font-size: 12px;">
+                            <p>${hospitalInfo.name} | ใบเสร็จเลขที่: ${bill.id} | วันที่พิมพ์: ${new Date().toLocaleDateString('th-TH')}</p>
+                            <p>ขอบคุณที่ใช้บริการของเรา | Thank you for choosing our services</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                content.innerHTML = '<div style="color:#e74c3c; text-align:center;">ไม่พบข้อมูลบิล</div>';
+            }
+        } catch (e) {
+            content.innerHTML = '<div style="color:#e74c3c; text-align:center;">เกิดข้อผิดพลาดในการโหลดข้อมูล</div>';
+        }
+    };
+
+    window.markBillAsPaid = async function(billId) {
+        const confirm = window.confirm('ยืนยันการชำระเงินสำหรับบิลนี้?');
+        if (!confirm) return;
+        const result = await fetch(`http://localhost:3000/api/admin/bills/${billId}/status`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('jwtToken')}`
+            },
+            body: JSON.stringify({ status: 'paid' })
+        });
+        if (result.ok) {
+            alert('Bill marked as paid!');
+            location.reload();
+        } else {
+            alert('Failed to update bill status.');
+        }
+    };
+
+    // ปุ่มปิด modal
+    ['closeBillDetailsModal','closeBillBtn'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.onclick = () => {
+            document.getElementById('billDetailsModal').style.display = 'none';
+        };
+    });
+
+    // ปุ่ม Print (Professional Template)
+    const printBtn = document.getElementById('printBillBtn');
+    if (printBtn) {
+        printBtn.onclick = function() {
+            const printContents = document.getElementById('billDetailsContent').innerHTML;
+            const printWindow = window.open('', '_blank', 'width=800,height=600');
+            
+            // Professional Print Template with CSS
+            const printHTML = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>ใบเสร็จรับเงิน - โรงพยาบาลธนินท์รัฐ</title>
+                    <meta charset="UTF-8">
+                    <style>
+                        @media print {
+                            body { margin: 0; padding: 0; }
+                            .no-print { display: none !important; }
+                            .pdf-bill { 
+                                max-width: 100% !important; 
+                                margin: 0 !important; 
+                                padding: 15px !important;
+                                font-size: 12px !important;
+                            }
+                            .pdf-bill h1 { font-size: 18px !important; }
+                            .pdf-bill h2 { font-size: 16px !important; }
+                            .pdf-bill h3 { font-size: 14px !important; }
+                            .pdf-bill p { font-size: 11px !important; }
+                            .pdf-bill table { font-size: 10px !important; }
+                            .pdf-bill th, .pdf-bill td { padding: 6px !important; }
+                            .signature-section { margin-top: 30px !important; }
+                            .footer { margin-top: 20px !important; font-size: 10px !important; }
+                        }
+                        
+                        @media screen {
+                            body { 
+                                font-family: Arial, sans-serif; 
+                                background: #f5f5f5; 
+                                margin: 20px; 
+                            }
+                            .print-container { 
+                                background: white; 
+                                max-width: 800px; 
+                                margin: 0 auto; 
+                                padding: 20px; 
+                                box-shadow: 0 0 10px rgba(0,0,0,0.1); 
+                                border-radius: 8px;
+                            }
+                            .print-header {
+                                text-align: center;
+                                margin-bottom: 20px;
+                                padding-bottom: 15px;
+                                border-bottom: 2px solid #337ab7;
+                            }
+                            .print-header h1 {
+                                color: #337ab7;
+                                margin: 0 0 10px 0;
+                                font-size: 24px;
+                            }
+                            .print-header p {
+                                margin: 5px 0;
+                                color: #666;
+                                font-size: 14px;
+                            }
+                            .print-actions {
+                                text-align: center;
+                                margin-bottom: 20px;
+                                padding: 15px;
+                                background: #f8f9fa;
+                                border-radius: 5px;
+                            }
+                            .print-actions button {
+                                background: #337ab7;
+                                color: white;
+                                border: none;
+                                padding: 10px 20px;
+                                margin: 0 10px;
+                                border-radius: 5px;
+                                cursor: pointer;
+                                font-size: 14px;
+                            }
+                            .print-actions button:hover {
+                                background: #286090;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="print-container">
+                        <div class="print-header no-print">
+                            <h1>ใบเสร็จรับเงิน - โรงพยาบาลธนินท์รัฐ</h1>
+                            <p>พิมพ์ใบเสร็จรับเงินสำหรับการชำระค่ารักษาพยาบาล</p>
+                        </div>
+                        
+                        <div class="print-actions no-print">
+                            <button onclick="window.print()">🖨️ พิมพ์ใบเสร็จ</button>
+                            <button onclick="window.close()">❌ ปิดหน้าต่าง</button>
+                        </div>
+                        
+                        ${printContents}
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            printWindow.document.write(printHTML);
+            printWindow.document.close();
+            
+            // Wait for content to load then focus
+            printWindow.onload = function() {
+                printWindow.focus();
+            };
+        };
+    }
+    // ปุ่ม Download PDF (Professional Template)
+    const pdfBtn = document.getElementById('downloadBillPdfBtn');
+    if (pdfBtn) {
+        pdfBtn.onclick = function() {
+            const element = document.getElementById('billDetailsContent');
+            const billId = element.querySelector('[data-bill-id]')?.getAttribute('data-bill-id') || 'bill';
+            if (window.html2pdf) {
+                window.html2pdf().from(element).set({
+                    margin: [0.3, 0.3, 0.3, 0.3],
+                    filename: `hospital-bill-${billId}.pdf`,
+                    html2canvas: { 
+                        scale: 2,
+                        useCORS: true,
+                        allowTaint: true,
+                        backgroundColor: '#ffffff'
+                    },
+                    jsPDF: { 
+                        unit: 'in', 
+                        format: 'a4', 
+                        orientation: 'portrait' 
+                    }
+                }).save();
+            } else {
+                alert('ไม่พบไลบรารี html2pdf.js กรุณาเพิ่ม <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script> ใน HTML');
+            }
+        };
+    }
+
+    // --- เพิ่ม logic ดึงชื่อหมอจากนัดหมายมาแสดงในช่อง Doctor Name ---
+    if (billingAppointment) {
+        billingAppointment.addEventListener('change', async function() {
+            const appointmentId = billingAppointment.value;
+            const doctorNameInput = document.getElementById('billingDoctorName');
+            if (!appointmentId) {
+                if (doctorNameInput) doctorNameInput.value = '';
+                return;
+            }
+            // ดึงข้อมูลนัดหมายของผู้ป่วยที่เลือก
+            const result = await makeAuthenticatedRequest(`${nodeJsApiUrlBase}/appointments`);
+            if (result.success && Array.isArray(result.data)) {
+                const appointment = result.data.find(app => String(app.id) === String(appointmentId));
+                if (appointment) {
+                    // รองรับ doctorName ทั้งแบบตรงและแบบ nested
+                    const doctorName = appointment.doctorName || (appointment.Doctor && appointment.Doctor.doctorname) || '';
+                    if (doctorNameInput) doctorNameInput.value = doctorName;
+                }
+            }
+        });
+    }

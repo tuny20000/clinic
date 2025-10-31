@@ -1,0 +1,24 @@
+D:\xampp8\htdocs\clinic
+│  index.js
+│  package.json
+│  package-lock.json
+│
+└─ public
+   │  index.html          👈 หน้าแรก (Landing Page)
+   │  login.html          👈 หน้า login
+   │  register.html       👈 หน้า register
+   │
+   └─ admin
+       │  index.html      👈 หน้า dashboard ของ admin
+       │  user.html       👈 หน้า manage users
+       │  menu.html       👈 หน้า slide menu
+   └─ doctor
+       │  index.html      👈 หน้า dashboard ของ doctor
+       │  
+   └─ patient
+       │  index.html      👈 หน้า dashboard ของ patient
+       │  menu.html       👈 หน้า slide menu
+   └─ uploads
+       │  default-avatar.png 👈 รูป เเรก เริ่ม
+   └─ js
+       │  auth-modals.js  👈 midlewaer

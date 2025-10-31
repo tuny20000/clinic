@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GreenCare Clinic | คลินิกสุขภาพและความงามครบวงจร</title>
+  <meta name="description" content="GreenCare Clinic - คลินิกเพื่อสุขภาพและความงามที่ทันสมัย ดูแลโดยทีมแพทย์ผู้เชี่ยวชาญ พร้อมให้บริการด้วยมาตรฐานระดับสากล">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: #f6fdfb;
+      color: #333;
+    }
+    header {
+      background: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      padding: 15px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    header h1 {
+      margin: 0;
+      font-weight: 600;
+      color: #2e7d32;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 i {
+      font-size: 1.8rem;
+      color: #2e7d32;
+      transition: transform 0.3s ease;
+    }
+    header h1:hover i {
+      transform: scale(1.1);
+    }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1001;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+      background-color: #fff;
+      margin: 10% auto;
+      padding: 30px;
+      border-radius: 10px;
+      max-width: 400px;
+      width: 90%;
+      position: relative;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    .close {
+      position: absolute;
+      right: 20px;
+      top: 10px;
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: #2e7d32;
+      font-weight: 500;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 12px;
+      background-color: #2e7d32;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 500;
+      transition: background-color 0.3s;
+    }
+
+    .btn-submit:hover {
+      background-color: #1b5e20;
+    }
+
+    .switch-text {
+      text-align: center;
+      margin-top: 15px;
+    }
+
+    .switch-text a {
+      color: #2e7d32;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .btn-register {
+      background-color: #2e7d32;
+      color: white !important;
+      padding: 8px 20px !important;
+      border-radius: 5px;
+      margin-left: 10px !important;
+      transition: background-color 0.3s;
+    }
+
+    .btn-register:hover {
+      background-color: #1b5e20 !important;
+      color: white !important;
+    }
+    
+    .btn-login {
+      background-color: #f8f9fa;
+      color: #2e7d32 !important;
+      padding: 8px 20px !important;
+      border-radius: 5px;
+      margin: 0 10px !important;
+      text-decoration: none;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      border: 1px solid #2e7d32;
+    }
+    
+    .btn-login:hover {
+      background-color: #e9ecef !important;
+      color: #1b5e20 !important;
+      text-decoration: none;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .login-link {
+      color: #2e7d32 !important;
+      margin: 0 15px !important;
+      text-decoration: none;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+    
+    .login-link:hover {
+      color: #1b5e20 !important;
+      text-decoration: underline;
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+    }
+    nav a {
+      color: #2e7d32;
+      margin: 0 15px;
+      text-decoration: none;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+    nav a:hover {
+      color: #1b5e20;
+    }
+    .hero {
+      background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), 
+                  url('https://images.unsplash.com/photo-1504439468489-c8920d796a29?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      text-align: center;
+      padding: 150px 20px;
+      color: white;
+      position: relative;
+    }
+    .hero-content {
+      max-width: 900px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+    .hero h2 {
+      font-size: 3.5rem;
+      margin-bottom: 20px;
+      color: #fff;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      line-height: 1.2;
+    }
+    .hero p {
+      font-size: 1.4rem;
+      color: #f0f0f0;
+      max-width: 800px;
+      margin: 0 auto 30px;
+      line-height: 1.8;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+    }
+    .cta-button {
+      display: inline-block;
+      background: #2e7d32;
+      color: white;
+      padding: 15px 40px;
+      border-radius: 50px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 1.1rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      border: 2px solid #2e7d32;
+    }
+    .cta-button:hover {
+      background: transparent;
+      color: #fff;
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    .section {
+      padding: 70px 20px;
+      max-width: 1100px;
+      margin: auto;
+    }
+    .section h3 {
+      text-align: center;
+      color: #2e7d32;
+      margin-bottom: 40px;
+      font-size: 28px;
+    }
+    .services {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 25px;
+    }
+    .card {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+      padding: 30px 20px;
+      text-align: center;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+    }
+    
+    .icon-container {
+      font-size: 2.5rem;
+      color: #27ae60;
+      margin-bottom: 15px;
+      width: 80px;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f0f9f0;
+      border-radius: 50%;
+    }
+    
+    .card h4 {
+      color: #2c3e50;
+      margin: 15px 0;
+      font-size: 1.3rem;
+    }
+    
+    .card p {
+      color: #666;
+      line-height: 1.5;
+    }
+    footer {
+      background: #1b5e20;
+      color: white;
+      text-align: center;
+      padding: 25px;
+      margin-top: 30px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <h1><i class="fas fa-clinic-medical"></i> GreenCare</h1>
+    <nav>
+      <a href="#">Home</a>
+      <a href="#about">About</a>
+      <a href="#services">Services</a>
+      <a href="#contact">Contact</a>
+      <a href="login.html" class="btn-login">Login</a>
+      <a href="register.html" class="btn-register">Register</a>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-content">
+      <h2>Welcome to GreenCare Clinic</h2>
+      <p>คลินิกเพื่อสุขภาพและความงามที่ทันสมัย ดูแลคุณด้วยทีมแพทย์ผู้เชี่ยวชาญ<br>พร้อมให้บริการด้วยมาตรฐานระดับสากลและเทคโนโลยีที่ทันสมัย</p>
+      <a href="#appointment" class="cta-button">นัดหมายล่วงหน้า</a>
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <div id="about" class="section">
+    <h3>About Us</h3>
+    <p style="text-align:center; max-width: 750px; margin:auto;">
+      GreenCare Clinic มุ่งเน้นการดูแลทั้งสุขภาพและความงามด้วยมาตรฐานระดับสากล 
+      พร้อมเครื่องมือที่ทันสมัยและทีมงานที่มีความเชี่ยวชาญ เพื่อให้คุณมั่นใจทุกการบริการ
+    </p>
+  </div>
+
+  <!-- Services Section -->
+  <div id="services" class="section">
+    <h3>Our Services</h3>
+    <div class="services">
+      <div class="card">
+        <div class="icon-container">
+          <i class="fas fa-stethoscope"></i>
+        </div>
+        <h4>ตรวจสุขภาพ</h4>
+        <p>โปรแกรมตรวจสุขภาพประจำปี ตรวจร่างกายละเอียดครบถ้วน</p>
+      </div>
+      <div class="card">
+        <div class="icon-container">
+          <i class="fas fa-syringe"></i>
+        </div>
+        <h4>ศัลยกรรม</h4>
+        <p>บริการเสริมความงาม จมูก ตา ปรับรูปหน้า โดยแพทย์ผู้เชี่ยวชาญ</p>
+      </div>
+      <div class="card">
+        <div class="icon-container">
+          <i class="fas fa-spa"></i>
+        </div>
+        <h4>เลเซอร์ผิวพรรณ</h4>
+        <p>ดูแลผิวหน้า รักษาสิว ฝ้า กระ จุดด่างดำ ด้วยเลเซอร์ทันสมัย</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Section -->
+  <div id="contact" class="section">
+    <h3>Contact Us</h3>
+    <p style="text-align:center;">📍 123 ถนนรามคำเเหง กรุงเทพฯ <br>
+    📞 099-999-9999 | ✉️ info@greencareclinic.com</p>
+  </div>
+
+  <!-- Footer -->
+  <!-- Login Modal -->
+  <div id="loginModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <div id="loginFormContainer">
+        <div class="loading">Loading login form...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register Modal -->
+  <div id="registerModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <div id="registerFormContainer">
+        <div class="loading">Loading registration form...</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>© 2025 GreenCare Clinic. All rights reserved.</p>
+  </footer>
+
+  <script>
+    // Load login form
+    fetch('login.html')
+      .then(response => response.text())
+      .then(html => {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const loginForm = doc.querySelector('form');
+        if (loginForm) {
+          document.getElementById('loginFormContainer').innerHTML = `
+            ${loginForm.outerHTML}
+            <p class="switch-text">Don't have an account? <a href="#" id="switchToRegister">Register here</a></p>
+          `;
+          // Re-attach event listeners if needed
+          const form = document.querySelector('#loginFormContainer form');
+          if (form) {
+            form.action = 'login.html';
+            form.method = 'POST';
+          }
+        }
+      });
+
+    // Load register form
+    fetch('register.html')
+      .then(response => response.text())
+      .then(html => {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const registerForm = doc.querySelector('form');
+        if (registerForm) {
+          document.getElementById('registerFormContainer').innerHTML = `
+            ${registerForm.outerHTML}
+            <p class="switch-text">Already have an account? <a href="#" id="switchToLogin">Login here</a></p>
+          `;
+          // Re-attach event listeners if needed
+          const form = document.querySelector('#registerFormContainer form');
+          if (form) {
+            form.action = 'register.html';
+            form.method = 'POST';
+          }
+        }
+      });
+
+    // Modal functionality
+    const loginModal = document.getElementById('loginModal');
+    const registerModal = document.getElementById('registerModal');
+    const loginBtn = document.getElementById('loginBtn');
+    const registerBtn = document.getElementById('registerBtn');
+    const closeBtns = document.querySelectorAll('.close');
+
+    // Open modals
+    if(loginBtn) {
+      loginBtn.onclick = function(e) {
+        e.preventDefault();
+        loginModal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    if(registerBtn) {
+      registerBtn.onclick = function(e) {
+        e.preventDefault();
+        registerModal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    // Close modals
+    closeBtns.forEach(btn => {
+      btn.onclick = function() {
+        loginModal.style.display = 'none';
+        registerModal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+      }
+    });
+
+    // Switch between login and register
+    document.addEventListener('click', function(e) {
+      if (e.target && e.target.id === 'switchToRegister') {
+        e.preventDefault();
+        loginModal.style.display = 'none';
+        registerModal.style.display = 'block';
+      }
+      if (e.target && e.target.id === 'switchToLogin') {
+        e.preventDefault();
+        registerModal.style.display = 'none';
+        loginModal.style.display = 'block';
+      }
+    });
+
+    // Close when clicking outside of modal
+    window.onclick = function(event) {
+      if (event.target === loginModal) {
+        loginModal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+      }
+      if (event.target === registerModal) {
+        registerModal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+      }
+    };
+  </script>
+</body>
+</html>
